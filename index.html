@@ -6,6 +6,7 @@
 <title>Garderoben min</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#faf7f4;--card:#fff;--tx:#2b2326;--mut:#7d7074;--line:#e8e0dc;--ac:#8e3b56;--on:#fff;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#191517;--card:#242022;--tx:#f1eaec;--mut:#ab9da1;--line:#3a3336;--ac:#e08aa6;--on:#22131a}}
@@ -22,14 +23,30 @@ button.p{background:var(--ac);color:var(--on);border-color:var(--ac)}
 dialog{background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:16px;width:min(440px,94vw)}
 dialog input,dialog select{width:100%;margin-bottom:8px}
 #msg{color:var(--mut);margin:8px 0}a{color:var(--ac)}
+body{font-size:19px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#f8c8d8;color:#6d1f3c;border-radius:20px;padding:16px 20px;margin-bottom:14px}
+header h1{margin:0;font-size:36px}header svg{width:84px;flex:none}
+button,select,input,textarea{min-height:50px}
+#tw,#to,#add,#save,#close,#del{color:#fff;border:0;font-weight:700;flex:1;min-height:58px}
+#tw{background:#b0305c}#to{background:#5b3f99}#add,#save{background:#1f7045}#close{background:#55606b}#del{background:#b3261e}
+#tw.p,#to.p{outline:4px solid var(--tx);outline-offset:2px}
+#seasons label{display:inline-block;margin:4px 16px 8px 0}#seasons input{width:24px;min-height:24px;margin:0 6px 0 0;vertical-align:middle}
+body,button,input,select,textarea{font-family:Quicksand,system-ui,sans-serif!important;font-weight:500}
+header h1{font-family:Quicksand,system-ui,sans-serif;font-weight:700;margin-right:auto}header .henger{width:64px}
+#new{width:100%;background:#1f7045;color:#fff;border:0;font-weight:700;min-height:60px;margin-bottom:12px}
+#outfits{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.fit{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:10px}
+.fit .pics{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.fit img,#chosen img{width:100%;aspect-ratio:3/4;object-fit:cover;background:#fff;border-radius:10px}
+#chosen{display:flex;gap:8px;overflow-x:auto;margin-bottom:10px}#chosen img{width:90px;flex:none;border:2px solid var(--line)}
+[hidden]{display:none!important}
 </style>
 </head>
 <body><main id="lock" hidden><h1>Skapet er låst</h1><div class="row"><input id="code" type="password" inputmode="numeric" placeholder="Kode"><button id="unlock" class="p">Åpne</button></div><div id="wrong"></div></main>
 <main id="app" hidden>
-<h1>Garderoben min</h1>
+<header><svg class="henger" viewBox="0 0 64 48" aria-hidden="true" fill="none" stroke="#6d1f3c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 10a5 5 0 1 1 5 6v6L5 38q-3 5 3 5h48q6 0 3-5L32 22"/></svg><h1>Garderoben min</h1><svg viewBox="0 0 80 90" aria-label="Skap" role="img" fill="none" stroke="#6d1f3c" stroke-width="3"><rect x="6" y="4" width="68" height="76" rx="5" fill="#fff"/><path d="M40 4v76M6 62h68M34 34v12M46 34v12M34 71h12M14 80v8M66 80v8"/></svg></header>
 <div class="row"><button id="tw" class="p">Skapet</button><button id="to">Antrekk</button><button id="add">+ Legg til</button></div>
 <div class="row" id="filters"></div>
-<div class="row" id="obar" hidden><input id="oname" placeholder="Navn på antrekk"><button id="osave" class="p">Lagre valgte</button></div>
+<button id="new" hidden>+ Lag nytt antrekk</button><div id="chosen"></div><div class="row" id="obar" hidden><input id="oname" placeholder="Navn på antrekk"><button id="osave">Lagre antrekk</button><button id="ocancel">Avbryt</button></div>
 <details class="row"><summary>Innstillinger</summary>
 <div class="row"><button id="exp">Lagre sikkerhetskopi</button><label>Hent sikkerhetskopi <input type="file" id="imp" accept=".json,application/json"></label></div><p>Nytt valg</p><div class="row"><select id="nk"><option value="cat">Kategori</option><option value="color">Farge</option><option value="occ">Anledning</option><option value="mat">Materiale</option></select><input id="nv" placeholder="F.eks. Badetøy"><button id="nadd">Legg til</button></div>
 <div class="row" id="mine"></div>
@@ -42,10 +59,11 @@ dialog input,dialog select{width:100%;margin-bottom:8px}
 <label>Bilde (foto eller skjermbilde)<input type="file" id="file" accept="image/*"></label>
 <button id="paste" type="button">Lim inn kopiert bilde</button><img id="prev" alt="" style="display:block;max-height:220px;max-width:100%;margin:8px auto" hidden><div id="ai" style="color:var(--mut)"></div>
 <input id="name" placeholder="Navn, f.eks. svart blazer">
-<div id="sels"></div>
+<div id="sels"></div><div id="seasons">Sesong:<br></div>
 <input id="mat" list="mats" placeholder="Materiale, f.eks. ull"><datalist id="mats"></datalist>
 <input id="link" type="url" placeholder="Lenke til produktet">
 <textarea id="note" rows="3" placeholder="Beskrivelse: kjøpt hvor, pris, notater" style="width:100%;font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px"></textarea>
+<button id="fetch" type="button">Hent bilde fra lenken</button>
 <a id="open" target="_blank" rel="noopener">Åpne lenken</a>
 <div class="row"><button id="save" class="p">Lagre</button><button id="close">Lukk</button><button id="del">Slett</button></div>
 <div id="err"></div>
@@ -59,6 +77,10 @@ const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.ap
 const opts=(s,l,first)=>s.replaceChildren(el("option",{value:"",textContent:first}),...l.map(v=>el("option",{textContent:v})));
 for(const k in F){const f=el("select",{id:"f_"+k,onchange:draw});opts(f,F[k][1],"Alle: "+F[k][0].toLowerCase());$("filters").append(f);
 const s=el("select",{id:"d_"+k});opts(s,F[k][1],"Velg "+F[k][0].toLowerCase());$("sels").append(s)}
+const SEASONS=["Vinter","Vår","Sommer","Høst"];
+const fs=el("select",{id:"f_season",onchange:draw});opts(fs,SEASONS,"Alle: sesong");$("filters").append(fs);
+for(const v of SEASONS)$("seasons").append(el("label",{},el("input",{type:"checkbox",value:v}),v));
+const boxes=()=>[...$("seasons").querySelectorAll("input")];
 const fm=el("select",{id:"f_mat",onchange:draw});$("filters").append(fm);opts(fm,[],"Alle: materiale");
 let items=[],outfits=[],view="w",picked=new Set,cur=null,blob=null,col,ocol,assets,sample,busy=false;
 
@@ -77,27 +99,36 @@ $("pset").onclick=async()=>{const v=$("np").value;if(!pcol)return;if(v&&v.length
 const show=locked=>{$("lock").hidden=!locked;$("app").hidden=locked};
 $("unlock").onclick=async()=>{const ok=await hash($("code").value)===pin;$("code").value="";$("wrong").textContent=ok?"":"Feil kode.";if(ok)show(false)};
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&pin){$("dlg").close();show(true)}});
+let ocur=null;
+const pic=i=>i.img?el("img",{src:i.img,alt:i.name||i.cat}):el("span",{textContent:i.name||i.cat||"Uten bilde"});
 function draw(){
  const mats=[...new Set([...items.map(i=>i.mat),...custom.filter(c=>c.k==="mat").map(c=>c.v.toLowerCase())].filter(Boolean))].sort(),m=fm.value;$("mats").replaceChildren(...mats.map(v=>el("option",{value:v})));opts(fm,mats,"Alle: materiale");fm.value=mats.includes(m)?m:"";
- const list=items.filter(i=>["cat","color","occ","mat"].every(k=>!$("f_"+k).value||i[k]===$("f_"+k).value));
- const o=view==="o";$("obar").hidden=!o;$("tw").className=o?"":"p";$("to").className=o?"p":"";
- $("msg").textContent=!items.length?"Skapet er tomt. Trykk «+ Legg til».":o?"Trykk på plaggene som hører sammen, gi antrekket et navn og lagre.":list.length+" ting. Trykk på et bilde for å se og redigere.";
- $("grid").replaceChildren(...list.map(i=>el("button",{className:"c"+(o&&picked.has(i.id)?" s":""),onclick:()=>{if(o){picked.has(i.id)?picked.delete(i.id):picked.add(i.id);draw()}else edit(i)}},
+ const list=items.filter(i=>["cat","color","occ","mat"].every(k=>!$("f_"+k).value||i[k]===$("f_"+k).value)&&(!fs.value||(i.season||[]).includes(fs.value)));
+ const o=view==="o",build=o&&!!ocur,overview=o&&!ocur;
+ $("tw").className=o?"":"p";$("to").className=o?"p":"";
+ $("new").hidden=!overview;$("outfits").hidden=!overview;$("obar").hidden=!build;$("chosen").hidden=!build;$("filters").hidden=overview;$("grid").hidden=overview;
+ $("msg").textContent=overview?(outfits.length?outfits.length+" antrekk":"Ingen antrekk ennå."):build?"Trykk på plaggene du vil ha med. Trykk en gang til for å fjerne.":!items.length?"Skapet er tomt. Trykk «+ Legg til».":list.length+" ting. Trykk på et bilde for å se og redigere.";
+ const chosen=ids=>ids.map(x=>items.find(i=>i.id===x)).filter(Boolean);
+ $("chosen").replaceChildren(...chosen([...picked]).map(pic));
+ $("grid").replaceChildren(...list.map(i=>el("button",{className:"c"+(build&&picked.has(i.id)?" s":""),onclick:()=>{if(build){picked.has(i.id)?picked.delete(i.id):picked.add(i.id);draw()}else edit(i)}},
   i.img?el("img",{src:i.img,alt:i.name,loading:"lazy"}):el("span",{className:"ph",textContent:i.cat||"Uten bilde"}),
-  el("div",{textContent:i.name||i.cat||"Uten navn"}),el("small",{textContent:[i.color,i.mat,i.occ].filter(Boolean).join(" · ")}))));
- $("outfits").replaceChildren(...(o?outfits:[]).map(a=>{const d=el("button",{textContent:"Fjern",onclick:()=>{if(d.textContent==="Fjern")d.textContent="Sikker?";else ocol.doc(a.id).delete().catch(fail)}});
-  return el("div",{className:"row"},el("button",{textContent:a.name+": "+a.ids.map(x=>items.find(i=>i.id===x)?.name).filter(Boolean).join(", "),onclick:()=>{picked=new Set(a.ids);$("oname").value=a.name;draw()}}),d)}));
+  el("div",{textContent:(build&&picked.has(i.id)?"✓ ":"")+(i.name||i.cat||"Uten navn")}),el("small",{textContent:[i.color,i.mat,i.occ,...(i.season||[])].filter(Boolean).join(" · ")}))));
+ $("outfits").replaceChildren(...outfits.map(a=>{const d=el("button",{textContent:"Slett",onclick:()=>{if(d.textContent==="Slett")d.textContent="Sikker?";else ocol.doc(a.id).delete().catch(fail)}});
+  return el("div",{className:"fit"},el("strong",{textContent:a.name}),el("div",{className:"pics"},...chosen(a.ids).map(pic)),
+   el("div",{className:"row"},el("button",{textContent:"Endre",onclick:()=>{ocur=a;picked=new Set(a.ids);$("oname").value=a.name;draw()}}),d))}));
 }
 const fail=e=>{$("msg").textContent=$("err").textContent="Noe gikk galt: "+(e.message||e.code)};
 function edit(i){
  cur=i;blob=null;$("file").value="";$("ai").textContent=$("err").textContent="";
- $("name").value=i?.name||"";$("note").value=i?.note||"";preview(i?.img);$("mat").value=i?.mat||"";$("link").value=i?.link||"";
+ $("name").value=i?.name||"";$("note").value=i?.note||"";preview(i?.img);boxes().forEach(b=>b.checked=!!i?.season?.includes(b.value));$("mat").value=i?.mat||"";$("link").value=i?.link||"";
  for(const k in F)$("d_"+k).value=i?.[k]||"";
  $("del").hidden=!i;$("del").textContent="Slett";$("open").hidden=!/^https:\/\//.test(i?.link||"");if(!$("open").hidden)$("open").href=i.link;
  $("dlg").showModal();
 }
 const preview=src=>{$("prev").hidden=!src;$("prev").src=src||""};
 async function photo(f){
+ $("save").disabled=true;$("err").textContent="Fjerner bakgrunnen … første gang kan det ta et par minutter.";let note="";
+ try{const m=await import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm");f=await m.removeBackground(f,{model:"isnet_quint8"})}catch(e){console.error(e);note="Klarte ikke å fjerne bakgrunnen, så bildet er beholdt som det var. ("+(e.message||e)+")"}
  try{const bm=await createImageBitmap(f),s=Math.min(1,1400/Math.max(bm.width,bm.height));
   const c=el("canvas",{width:Math.round(bm.width*s),height:Math.round(bm.height*s)}),x=c.getContext("2d");x.drawImage(bm,0,0,c.width,c.height);
   const W=c.width,H=c.height,p=x.getImageData(0,0,W,H).data;
@@ -108,13 +139,14 @@ async function photo(f){
    if(R<L){L=T=0;R=W-1;B=H-1}}
   const w=R-L+1,h=B-T+1,o=el("canvas",{width:750,height:1000}),y=o.getContext("2d"),k=Math.min(690/w,940/h);
   y.fillStyle="#fff";y.fillRect(0,0,750,1000);y.drawImage(c,L,T,w,h,(750-w*k)/2,(1000-h*k)/2,w*k,h*k);
-  blob=await new Promise(r=>o.toBlob(r,"image/jpeg",.85));preview(o.toDataURL("image/jpeg",.6));$("err").textContent=""}catch(e){fail(e)}
+  blob=await new Promise(r=>o.toBlob(r,"image/jpeg",.85));preview(o.toDataURL("image/jpeg",.6));$("err").textContent=note}catch(e){fail(e)}
+ $("save").disabled=false;
 }
 $("file").onchange=()=>{const f=$("file").files[0];if(f)photo(f)};
 $("paste").onclick=async()=>{try{for(const it of await navigator.clipboard.read()){const t=it.types.find(t=>t.startsWith("image/"));if(t)return photo(await it.getType(t))}$("err").textContent="Fant ikke noe kopiert bilde."}catch(e){$("err").textContent="Fikk ikke limt inn. Velg bildet fra Bilder i stedet."}};
 $("save").onclick=async()=>{
  if(!col){$("err").textContent="Lagring er ikke klar.";return}if(busy)return;busy=true;$("err").textContent="Lagrer …";
- try{const d={name:$("name").value.trim(),mat:$("mat").value.trim().toLowerCase(),link:$("link").value.trim(),img:cur?.img||"",note:$("note").value.trim()};
+ try{const d={name:$("name").value.trim(),mat:$("mat").value.trim().toLowerCase(),link:$("link").value.trim(),img:cur?.img||"",note:$("note").value.trim(),season:boxes().filter(b=>b.checked).map(b=>b.value)};
   for(const k in F)d[k]=$("d_"+k).value;
   if(blob){if(!assets)throw Error("Bildeopplasting er ikke tilgjengelig her");d.img=(await assets.upload(blob)).id}
   await (cur?col.doc(cur.id):col.doc()).set(d);
@@ -124,9 +156,17 @@ $("save").onclick=async()=>{
 $("del").onclick=async()=>{if($("del").textContent==="Slett"){$("del").textContent="Sikker?";return}
  try{await col.doc(cur.id).delete();if(cur.img&&assets)await assets.delete(cur.img);$("dlg").close()}catch(e){fail(e)}};
 $("add").onclick=()=>edit(null);$("close").onclick=()=>$("dlg").close();
-$("tw").onclick=()=>{view="w";draw()};$("to").onclick=()=>{view="o";draw()};
+const leave=()=>{ocur=null;picked=new Set;$("oname").value=""};
+$("tw").onclick=()=>{view="w";leave();draw()};$("to").onclick=()=>{view="o";leave();draw()};
+$("new").onclick=()=>{leave();ocur={};draw()};$("ocancel").onclick=()=>{leave();draw()};
 $("osave").onclick=async()=>{const n=$("oname").value.trim();if(!ocol||!n||!picked.size){$("msg").textContent="Velg plagg og skriv et navn først.";return}
- try{await ocol.doc().set({name:n,ids:[...picked]});picked.clear();$("oname").value="";draw()}catch(e){fail(e)}};
+ try{const d={name:n,ids:[...picked]},id=ocur?.id;leave();await (id?ocol.doc(id):ocol.doc()).set(d)}catch(e){fail(e)}};
+$("fetch").onclick=async()=>{const u=$("link").value.trim();if(!/^https?:\/\//.test(u)){$("err").textContent="Lim inn en lenke først.";return}
+ $("err").textContent="Henter bildet …";
+ try{let src=u;
+  if(!/\.(jpe?g|png|webp|avif)(\?|$)/i.test(u)){const j=await (await fetch("https://api.microlink.io/?url="+encodeURIComponent(u))).json();src=j.data?.image?.url;if(!src)throw 0;if(!$("name").value)$("name").value=j.data.title||""}
+  const r=await fetch("https://wsrv.nl/?output=png&url="+encodeURIComponent(src));if(!r.ok)throw 0;await photo(await r.blob())}
+ catch(e){$("err").textContent="Fikk ikke hentet bilde fra den lenken. Ta skjermbilde eller lagre bildet, og velg det øverst."}};
 const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 let db; const subs={};
 const tx=m=>db.transaction("t",m).objectStore("t");
