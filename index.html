@@ -46,6 +46,7 @@ header h1{font-family:Quicksand,system-ui,sans-serif;font-weight:700;margin-righ
 summary{font-weight:700;font-size:22px;color:var(--head)}
 #dlg label{font-weight:500}
 [hidden]{display:none!important}
+#mrub,#mcrop{flex:1;font-weight:700}#mrub.on,#mcrop.on{background:#b0305c;color:#fff}
 </style>
 </head>
 <body><main id="lock" hidden><h1>Skapet er låst</h1><div class="row"><input id="code" type="password" inputmode="numeric" placeholder="Kode"><button id="unlock" class="p">Åpne</button></div><div id="wrong"></div></main>
@@ -54,6 +55,7 @@ summary{font-weight:700;font-size:22px;color:var(--head)}
 <div class="row"><button id="tw" class="p">Skapet</button><button id="to">Antrekk</button><button id="add">+ Legg til</button></div>
 <div id="prog" role="status"></div>
 <div class="head">Filtrer skapet</div>
+<input id="q" type="search" placeholder="Søk, f.eks. favoritt" aria-label="Søk i skapet" style="width:100%;margin-bottom:10px">
 <div class="row" id="filters"></div>
 <button id="new" hidden>+ Lag nytt antrekk</button><div id="chosen"></div><div class="row" id="obar" hidden><input id="oname" placeholder="Navn på antrekk"><button id="osave">Lagre antrekk</button><button id="ocancel">Avbryt</button></div>
 <details class="row"><summary>Innstillinger</summary>
@@ -67,7 +69,7 @@ summary{font-weight:700;font-size:22px;color:var(--head)}
 <dialog id="dlg">
 
 <label><div class="head">Legg til foto eller skjermbilde</div>(gjerne maks 10 om gangen)<input type="file" id="file" accept="image/*" multiple></label>
-<button id="paste" type="button">Lim inn kopiert bilde</button><img id="prev" alt="" style="display:block;max-height:220px;max-width:100%;margin:8px auto" hidden><button id="editpic" type="button" hidden>Visk ut og sentrer bildet</button><div id="ed" hidden><p>Dra fingeren over det du vil fjerne.</p><canvas id="cv" width="750" height="1000" style="width:100%;max-width:360px;touch-action:none;border:2px solid var(--line);background:#fff;display:block;margin:auto"></canvas><label>Størrelse <input type="range" id="size" min="10" max="90" value="30"></label><div class="row"><button type="button" id="undo">Angre</button><button type="button" id="edok">Ferdig</button><button type="button" id="edno">Avbryt</button></div></div><div id="ai" style="color:var(--mut)"></div>
+<button id="paste" type="button">Lim inn kopiert bilde</button><img id="prev" alt="" style="display:block;max-height:220px;max-width:100%;margin:8px auto" hidden><button id="editpic" type="button" hidden>Rediger bildet</button><div id="ed" hidden><div class="row"><button type="button" id="mrub">Visk ut</button><button type="button" id="mcrop">Beskjær</button></div><p id="hint"></p><canvas id="cv" width="750" height="1000" style="width:100%;max-width:360px;touch-action:none;border:2px solid var(--line);background:#fff;display:block;margin:auto"></canvas><label>Størrelse <input type="range" id="size" min="10" max="90" value="30"></label><div class="row"><button type="button" id="undo">Angre</button><button type="button" id="edok">Ferdig</button><button type="button" id="edno">Avbryt</button></div></div><div id="ai" style="color:var(--mut)"></div>
 <div class="head">Navn</div><input id="name" placeholder="Navn, f.eks. svart blazer">
 <div id="sels"></div><div id="seasons"><div class="head">Sesong</div></div>
 <div class="head">Materiale</div><div id="c_mat" class="multi"></div><input id="mat" placeholder="Nytt materiale (skill flere med komma)"><div class="head">Merke</div><div id="c_brand" class="multi"></div><input id="brand" placeholder="Nytt merke (skill flere med komma)">
@@ -123,11 +125,11 @@ const pic=i=>i.img?el("img",{src:i.img,alt:i.name||arr(i.cat).join(", ")}):el("s
 function draw(){
  const brands=used("brand"),bv=fb.value;opts(fb,brands,"Alle: merke");fb.value=brands.includes(bv)?bv:"";
  const mats=used("mat"),m=fm.value;opts(fm,mats,"Alle: materiale");fm.value=mats.includes(m)?m:"";
- const list=items.filter(i=>["cat","color","occ","mat"].every(k=>{const v=$("f_"+k).value;return !v||(v==="Uten kategori"?!arr(i.cat).length:(k==="mat"?list_(i.mat).map(x=>x.toLowerCase()):arr(i[k])).includes(v))})&&(!fb.value||list_(i.brand).includes(fb.value))&&(!fs.value||(i.season||[]).includes(fs.value)));
+ const list=items.filter(i=>["cat","color","occ","mat"].every(k=>{const v=$("f_"+k).value;return !v||(v==="Uten kategori"?!arr(i.cat).length:(k==="mat"?list_(i.mat).map(x=>x.toLowerCase()):arr(i[k])).includes(v))})&&(!fb.value||list_(i.brand).includes(fb.value))&&(!fs.value||(i.season||[]).includes(fs.value))&&$("q").value.toLowerCase().split(/\s+/).every(w=>[i.name,i.note,...list_(i.brand),...list_(i.mat),...arr(i.cat),...arr(i.color),...arr(i.occ),...(i.season||[])].join(" ").toLowerCase().includes(w)));
  const o=view==="o",build=o&&!!ocur,overview=o&&!ocur;
  $("tw").className=o?"":"p";$("to").className=o?"p":"";
- $("new").hidden=!overview;$("outfits").hidden=!overview;$("obar").hidden=!build;$("chosen").hidden=!build;$("filters").hidden=overview;$("filters").previousElementSibling.hidden=overview;$("grid").hidden=overview;
- $("msg").textContent=overview?(outfits.length?outfits.length+" antrekk":"Ingen antrekk ennå."):build?"Trykk på plaggene du vil ha med. Trykk en gang til for å fjerne.":!items.length?"Skapet er tomt. Trykk «+ Legg til».":list.length+" ting. Trykk på et bilde for å se og redigere.";
+ $("new").hidden=!overview;$("outfits").hidden=!overview;$("obar").hidden=!build;$("chosen").hidden=!build;$("filters").hidden=overview;$("q").hidden=overview;$("q").previousElementSibling.hidden=overview;$("grid").hidden=overview;
+ $("msg").textContent=overview?(outfits.length?outfits.length+" antrekk":"Ingen antrekk ennå."):build?"Trykk på plaggene du vil ha med. Trykk en gang til for å fjerne.":!items.length?"Skapet er tomt. Trykk «+ Legg til».":!list.length?"Ingen treff.":list.length+" ting. Trykk på et bilde for å se og redigere.";
  const chosen=ids=>ids.map(x=>items.find(i=>i.id===x)).filter(Boolean);
  $("chosen").replaceChildren(...chosen([...picked]).map(pic));
  $("grid").replaceChildren(...list.map(i=>el("button",{className:"c"+(build&&picked.has(i.id)?" s":""),onclick:()=>{if(build){picked.has(i.id)?picked.delete(i.id):picked.add(i.id);draw()}else edit(i)}},
@@ -149,12 +151,22 @@ const preview=src=>{$("prev").hidden=$("editpic").hidden=!src;$("prev").src=src|
 const cv=$("cv"),cx=cv.getContext("2d",{willReadFrequently:true});let steps=[],last=null;
 const at=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)*750/r.width,(e.clientY-r.top)*1000/r.height]};
 const rub=p=>{cx.strokeStyle="#fff";cx.lineCap="round";cx.lineWidth=+$("size").value*2;cx.beginPath();cx.moveTo(...(last||p));cx.lineTo(p[0]+.1,p[1]);cx.stroke();last=p};
-cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);steps.push(cx.getImageData(0,0,750,1000));if(steps.length>8)steps.shift();last=null;rub(at(e))};
-cv.onpointermove=e=>{if(last)rub(at(e))};cv.onpointerup=cv.onpointercancel=()=>last=null;
+let crop=false,start=null,base=null;
+const mode=c=>{crop=c;$("mrub").className=c?"":"on";$("mcrop").className=c?"on":"";$("hint").textContent=c?"Dra fingeren fra ett hjørne til det motsatte, rundt det du vil beholde.":"Dra fingeren over det du vil fjerne."};
+$("mrub").onclick=()=>mode(false);$("mcrop").onclick=()=>mode(true);
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);const s=cx.getImageData(0,0,750,1000);steps.push(s);if(steps.length>8)steps.shift();
+ if(crop){start=at(e);base=s}else{last=null;rub(at(e))}};
+cv.onpointermove=e=>{if(crop&&start){const p=at(e);cx.putImageData(base,0,0);cx.save();cx.strokeStyle="#b0305c";cx.lineWidth=6;cx.setLineDash([18,10]);cx.strokeRect(start[0],start[1],p[0]-start[0],p[1]-start[1]);cx.restore()}else if(last)rub(at(e))};
+cv.onpointerup=e=>{last=null;if(!crop||!start)return;const p=at(e),s=start;start=null;cx.putImageData(base,0,0);
+ const clamp=(v,m)=>Math.max(0,Math.min(m,v)),x=clamp(Math.min(s[0],p[0]),750),y=clamp(Math.min(s[1],p[1]),1000),w=clamp(Math.max(s[0],p[0]),750)-x,h=clamp(Math.max(s[1],p[1]),1000)-y;
+ if(w<40||h<40){steps.pop();return}
+ const t=el("canvas",{width:750,height:1000});t.getContext("2d").drawImage(cv,0,0);const k=Math.min(690/w,940/h);
+ cx.fillStyle="#fff";cx.fillRect(0,0,750,1000);cx.drawImage(t,x,y,w,h,(750-w*k)/2,(1000-h*k)/2,w*k,h*k);mode(false)};
+cv.onpointercancel=()=>{if(start)cx.putImageData(base,0,0);start=last=null};
 $("undo").onclick=()=>{const s=steps.pop();if(s)cx.putImageData(s,0,0)};
 $("editpic").onclick=async()=>{try{const im=new Image();im.src=$("prev").src;await im.decode();cx.fillStyle="#fff";cx.fillRect(0,0,750,1000);
  const k=Math.min(750/im.width,1000/im.height);cx.drawImage(im,(750-im.width*k)/2,(1000-im.height*k)/2,im.width*k,im.height*k);
- steps=[];$("ed").hidden=false;$("prev").hidden=$("editpic").hidden=true;$("save").disabled=true}catch(e){fail(e)}};
+ steps=[];mode(false);$("ed").hidden=false;$("prev").hidden=$("editpic").hidden=true;$("save").disabled=true}catch(e){fail(e)}};
 $("edno").onclick=()=>{$("ed").hidden=true;$("prev").hidden=$("editpic").hidden=false;$("save").disabled=false};
 $("edok").onclick=async()=>{const p=cx.getImageData(0,0,750,1000).data;let L=750,T=1000,R=0,B=0;
  for(let y=0;y<1000;y++)for(let x=0;x<750;x++){const n=(y*750+x)*4;if(p[n]<=242||p[n+1]<=242||p[n+2]<=242){L=Math.min(L,x);R=Math.max(R,x);T=Math.min(T,y);B=Math.max(B,y)}}
@@ -203,6 +215,7 @@ $("save").onclick=async()=>{
 $("del").onclick=async()=>{if($("del").textContent==="Slett"){$("del").textContent="Sikker?";return}
  try{await col.doc(cur.id).delete();if(cur.img&&assets)await assets.delete(cur.img);$("dlg").close()}catch(e){fail(e)}};
 $("add").onclick=()=>edit(null);$("close").onclick=()=>$("dlg").close();
+$("q").oninput=draw;
 const leave=()=>{ocur=null;picked=new Set;$("oname").value=""};
 $("tw").onclick=()=>{view="w";leave();draw()};$("to").onclick=()=>{view="o";leave();draw()};
 $("new").onclick=()=>{leave();ocur={};draw()};$("ocancel").onclick=()=>{leave();draw()};
