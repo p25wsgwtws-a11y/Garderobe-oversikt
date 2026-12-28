@@ -40,13 +40,20 @@ header h1{font-family:Quicksand,system-ui,sans-serif;font-weight:700;margin-righ
 #chosen{display:flex;gap:8px;overflow-x:auto;margin-bottom:10px}#chosen img{width:90px;flex:none;border:2px solid var(--line)}
 [hidden]{display:none!important}
 .multi{margin:4px 0 10px}.multi label,#seasons label{display:inline-block;margin:4px 16px 8px 0}.multi input{width:24px!important;min-height:24px;margin:0 6px 0 0!important;vertical-align:middle}
+:root{--head:#8e1f4d}
+@media(prefers-color-scheme:dark){:root{--head:#ff9dbd}}
+.head{font-weight:700;font-size:24px;color:var(--head);margin:18px 0 6px}
+summary{font-weight:700;font-size:22px;color:var(--head)}
+#dlg label{font-weight:500}
+[hidden]{display:none!important}
 </style>
 </head>
 <body><main id="lock" hidden><h1>Skapet er låst</h1><div class="row"><input id="code" type="password" inputmode="numeric" placeholder="Kode"><button id="unlock" class="p">Åpne</button></div><div id="wrong"></div></main>
 <main id="app" hidden>
 <header><svg class="henger" viewBox="0 0 64 48" aria-hidden="true" fill="none" stroke="#6d1f3c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 10a5 5 0 1 1 5 6v6L5 38q-3 5 3 5h48q6 0 3-5L32 22"/></svg><h1>Garderoben min</h1><svg viewBox="0 0 80 90" aria-label="Skap" role="img" fill="none" stroke="#6d1f3c" stroke-width="3"><rect x="6" y="4" width="68" height="76" rx="5" fill="#fff"/><path d="M40 4v76M6 62h68M34 34v12M46 34v12M34 71h12M14 80v8M66 80v8"/></svg></header>
 <div class="row"><button id="tw" class="p">Skapet</button><button id="to">Antrekk</button><button id="add">+ Legg til</button></div>
-<label id="manyl" class="row">Legg til mange bilder samtidig<input type="file" id="many" accept="image/*" multiple></label><div id="prog" role="status"></div>
+<div id="prog" role="status"></div>
+<div class="head">Filtrer skapet</div>
 <div class="row" id="filters"></div>
 <button id="new" hidden>+ Lag nytt antrekk</button><div id="chosen"></div><div class="row" id="obar" hidden><input id="oname" placeholder="Navn på antrekk"><button id="osave">Lagre antrekk</button><button id="ocancel">Avbryt</button></div>
 <details class="row"><summary>Innstillinger</summary>
@@ -58,13 +65,14 @@ header h1{font-family:Quicksand,system-ui,sans-serif;font-weight:700;margin-righ
 <div class="grid" id="grid"></div>
 </main>
 <dialog id="dlg">
-<label>Bilde (foto eller skjermbilde)<input type="file" id="file" accept="image/*"></label>
+
+<label><div class="head">Legg til foto eller skjermbilde</div>(gjerne maks 10 om gangen)<input type="file" id="file" accept="image/*" multiple></label>
 <button id="paste" type="button">Lim inn kopiert bilde</button><img id="prev" alt="" style="display:block;max-height:220px;max-width:100%;margin:8px auto" hidden><div id="ai" style="color:var(--mut)"></div>
-<input id="name" placeholder="Navn, f.eks. svart blazer">
-<div id="sels"></div><div id="seasons">Sesong:<br></div>
-<input id="mat" list="mats" placeholder="Materiale, f.eks. ull"><datalist id="mats"></datalist><input id="brand" list="brands" placeholder="Merke, f.eks. Rosemunde"><datalist id="brands"></datalist>
-<input id="link" type="url" placeholder="Lenke til produktet">
-<textarea id="note" rows="3" placeholder="Beskrivelse: kjøpt hvor, pris, notater" style="width:100%;font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px"></textarea>
+<div class="head">Navn</div><input id="name" placeholder="Navn, f.eks. svart blazer">
+<div id="sels"></div><div id="seasons"><div class="head">Sesong</div></div>
+<div class="head">Materiale</div><input id="mat" list="mats" placeholder="Materiale, f.eks. ull"><datalist id="mats"></datalist><div class="head">Merke</div><input id="brand" list="brands" placeholder="Merke, f.eks. Rosemunde"><datalist id="brands"></datalist>
+<div class="head">Lenke</div><input id="link" type="url" placeholder="Lenke til produktet">
+<div class="head">Beskrivelse</div><textarea id="note" rows="3" placeholder="Beskrivelse: kjøpt hvor, pris, notater" style="width:100%;font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px"></textarea>
 <button id="fetch" type="button">Hent bilde fra lenken</button>
 <a id="open" target="_blank" rel="noopener">Åpne lenken</a>
 <div class="row"><button id="save" class="p">Lagre</button><button id="close">Lukk</button><button id="del">Slett</button></div>
@@ -79,9 +87,9 @@ const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.ap
 const opts=(s,l,first)=>s.replaceChildren(el("option",{value:"",textContent:first}),...l.map(v=>el("option",{textContent:v})));
 const arr=v=>Array.isArray(v)?v:v?[v]:[];
 const ticked=k=>[...$("m_"+k).querySelectorAll("input:checked")].map(b=>b.value);
-function fillMulti(k,sel){const keep=sel||ticked(k);$("m_"+k).replaceChildren(el("div",{textContent:F[k][0]+" (velg gjerne flere)"}),...F[k][1].map(v=>el("label",{},el("input",{type:"checkbox",value:v,checked:keep.includes(v)}),v)))}
+function fillMulti(k,sel){const keep=sel||ticked(k);$("m_"+k).replaceChildren(el("div",{className:"head",textContent:F[k][0]}),...F[k][1].map(v=>el("label",{},el("input",{type:"checkbox",value:v,checked:keep.includes(v)}),v)))}
 for(const k in F){const f=el("select",{id:"f_"+k,onchange:draw});opts(f,F[k][1],"Alle: "+F[k][0].toLowerCase());$("filters").append(f);
-if(k==="color"){const s=el("select",{id:"d_"+k});opts(s,F[k][1],"Velg farge");$("sels").append(s)}else{$("sels").append(el("div",{id:"m_"+k,className:"multi"}));fillMulti(k)}}
+$("sels").append(el("div",{id:"m_"+k,className:"multi"}));fillMulti(k)}
 opts($("f_cat"),[...F.cat[1],"Uten kategori"],"Alle: kategori");
 const SEASONS=["Vinter","Vår","Sommer","Høst"];
 const fs=el("select",{id:"f_season",onchange:draw});opts(fs,SEASONS,"Alle: sesong");$("filters").append(fs);
@@ -95,7 +103,7 @@ let custom=[],vcol,pcol,pin="";
 const BASE=Object.fromEntries(Object.keys(F).map(k=>[k,[...F[k][1]]]));
 function options(){
  for(const k in F){F[k][1]=[...new Set([...BASE[k],...custom.filter(c=>c.k===k).map(c=>c.v)])];
-  for(const [p,t] of [["f_","Alle: "],["d_","Velg "]]){const s=$(p+k);if(!s)continue;const v=s.value;opts(s,p==="f_"&&k==="cat"?[...F[k][1],"Uten kategori"]:F[k][1],t+F[k][0].toLowerCase());s.value=v}if(k!=="color")fillMulti(k)}
+  for(const [p,t] of [["f_","Alle: "],["d_","Velg "]]){const s=$(p+k);if(!s)continue;const v=s.value;opts(s,p==="f_"&&k==="cat"?[...F[k][1],"Uten kategori"]:F[k][1],t+F[k][0].toLowerCase());s.value=v}fillMulti(k)}
  $("mine").replaceChildren(...custom.map(c=>el("button",{textContent:c.v+" ✕",onclick:()=>vcol.doc(c.id).delete().catch(fail)})));
  draw();
 }
@@ -114,22 +122,22 @@ function draw(){
  const list=items.filter(i=>["cat","color","occ","mat"].every(k=>{const v=$("f_"+k).value;return !v||(v==="Uten kategori"?!arr(i.cat).length:arr(i[k]).includes(v))})&&(!fb.value||i.brand===fb.value)&&(!fs.value||(i.season||[]).includes(fs.value)));
  const o=view==="o",build=o&&!!ocur,overview=o&&!ocur;
  $("tw").className=o?"":"p";$("to").className=o?"p":"";
- $("new").hidden=!overview;$("outfits").hidden=!overview;$("obar").hidden=!build;$("chosen").hidden=!build;$("filters").hidden=overview;$("grid").hidden=overview;
+ $("new").hidden=!overview;$("outfits").hidden=!overview;$("obar").hidden=!build;$("chosen").hidden=!build;$("filters").hidden=overview;$("filters").previousElementSibling.hidden=overview;$("grid").hidden=overview;
  $("msg").textContent=overview?(outfits.length?outfits.length+" antrekk":"Ingen antrekk ennå."):build?"Trykk på plaggene du vil ha med. Trykk en gang til for å fjerne.":!items.length?"Skapet er tomt. Trykk «+ Legg til».":list.length+" ting. Trykk på et bilde for å se og redigere.";
  const chosen=ids=>ids.map(x=>items.find(i=>i.id===x)).filter(Boolean);
  $("chosen").replaceChildren(...chosen([...picked]).map(pic));
  $("grid").replaceChildren(...list.map(i=>el("button",{className:"c"+(build&&picked.has(i.id)?" s":""),onclick:()=>{if(build){picked.has(i.id)?picked.delete(i.id):picked.add(i.id);draw()}else edit(i)}},
   i.img?el("img",{src:i.img,alt:i.name,loading:"lazy"}):el("span",{className:"ph",textContent:arr(i.cat)[0]||"Uten bilde"}),
-  el("div",{textContent:(build&&picked.has(i.id)?"✓ ":"")+(i.name||arr(i.cat).join(", ")||"Uten navn")}),el("small",{textContent:[i.brand,i.color,i.mat,...arr(i.occ),...(i.season||[])].filter(Boolean).join(" · ")}))));
+  el("div",{textContent:(build&&picked.has(i.id)?"✓ ":"")+(i.name||arr(i.cat).join(", ")||"Uten navn")}),el("small",{textContent:[i.brand,...arr(i.color),i.mat,...arr(i.occ),...(i.season||[])].filter(Boolean).join(" · ")}))));
  $("outfits").replaceChildren(...outfits.map(a=>{const d=el("button",{textContent:"Slett",onclick:()=>{if(d.textContent==="Slett")d.textContent="Sikker?";else ocol.doc(a.id).delete().catch(fail)}});
   return el("div",{className:"fit"},el("strong",{textContent:a.name}),el("div",{className:"pics"},...chosen(a.ids).map(pic)),
    el("div",{className:"row"},el("button",{textContent:"Endre",onclick:()=>{ocur=a;picked=new Set(a.ids);$("oname").value=a.name;draw()}}),d))}));
 }
 const fail=e=>{$("msg").textContent=$("err").textContent="Noe gikk galt: "+(e.message||e.code)};
 function edit(i){
- cur=i;blob=null;$("file").value="";$("ai").textContent=$("err").textContent="";
+ cur=i;blob=null;$("file").multiple=!i;$("file").value="";$("ai").textContent=$("err").textContent="";
  $("name").value=i?.name||"";$("note").value=i?.note||"";preview(i?.img);boxes().forEach(b=>b.checked=!!i?.season?.includes(b.value));$("mat").value=i?.mat||"";$("link").value=i?.link||"";
- $("d_color").value=i?.color||"";fillMulti("cat",arr(i?.cat));fillMulti("occ",arr(i?.occ));$("brand").value=i?.brand||"";
+ fillMulti("color",arr(i?.color));fillMulti("cat",arr(i?.cat));fillMulti("occ",arr(i?.occ));$("brand").value=i?.brand||"";
  $("del").hidden=!i;$("del").textContent="Slett";$("open").hidden=!/^https:\/\//.test(i?.link||"");if(!$("open").hidden)$("open").href=i.link;
  $("dlg").showModal();
 }
@@ -155,19 +163,19 @@ async function photo(f){
  const {out,note}=await clean(f);if(out){blob=out;preview(URL.createObjectURL(out));$("err").textContent=note}
  $("save").disabled=false;
 }
-$("many").onchange=async()=>{
- const files=[...$("many").files];if(!files.length||!col)return;$("many").disabled=true;let ok=0,raw=0;
+async function many(files){
+ if(!col)return;$("dlg").close();$("add").disabled=true;let ok=0,raw=0;
  for(const [n,f] of files.entries()){$("prog").textContent="Legger inn bilde "+(n+1)+" av "+files.length+" … ikke lukk appen.";
-  try{const {out,note}=await clean(f);if(!out)continue;const img=(await assets.upload(out)).id;await col.doc().set({name:"",img,cat:[],occ:[],season:[],color:"",mat:"",brand:"",link:"",note:""});ok++;if(note)raw++}catch(e){console.error(e)}}
+  try{const {out,note}=await clean(f);if(!out)continue;const img=(await assets.upload(out)).id;await col.doc().set({name:"",img,cat:[],occ:[],season:[],color:[],mat:"",brand:"",link:"",note:""});ok++;if(note)raw++}catch(e){console.error(e)}}
  $("prog").textContent=ok+" av "+files.length+" bilder lagt inn."+(raw?" "+raw+" beholdt bakgrunnen.":"")+" Velg «Uten kategori» for å redigere dem.";
- $("many").value="";$("many").disabled=false;
-};
-$("file").onchange=()=>{const f=$("file").files[0];if(f)photo(f)};
+ $("add").disabled=false;
+}
+$("file").onchange=()=>{const f=[...$("file").files];if(f.length>1&&!cur)many(f);else if(f[0])photo(f[0])};
 $("paste").onclick=async()=>{try{for(const it of await navigator.clipboard.read()){const t=it.types.find(t=>t.startsWith("image/"));if(t)return photo(await it.getType(t))}$("err").textContent="Fant ikke noe kopiert bilde."}catch(e){$("err").textContent="Fikk ikke limt inn. Velg bildet fra Bilder i stedet."}};
 $("save").onclick=async()=>{
  if(!col){$("err").textContent="Lagring er ikke klar.";return}if(busy)return;busy=true;$("err").textContent="Lagrer …";
  try{const d={name:$("name").value.trim(),mat:$("mat").value.trim().toLowerCase(),link:$("link").value.trim(),img:cur?.img||"",note:$("note").value.trim(),season:boxes().filter(b=>b.checked).map(b=>b.value)};
-  d.color=$("d_color").value;d.cat=ticked("cat");d.occ=ticked("occ");d.brand=$("brand").value.trim();
+  d.color=ticked("color");d.cat=ticked("cat");d.occ=ticked("occ");d.brand=$("brand").value.trim();
   if(blob){if(!assets)throw Error("Bildeopplasting er ikke tilgjengelig her");d.img=(await assets.upload(blob)).id}
   await (cur?col.doc(cur.id):col.doc()).set(d);
   if(blob&&cur?.img)assets.delete(cur.img).catch(()=>{});
