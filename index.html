@@ -39,12 +39,14 @@ header h1{font-family:Quicksand,system-ui,sans-serif;font-weight:700;margin-righ
 .fit .pics{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.fit img,#chosen img{width:100%;aspect-ratio:3/4;object-fit:cover;background:#fff;border-radius:10px}
 #chosen{display:flex;gap:8px;overflow-x:auto;margin-bottom:10px}#chosen img{width:90px;flex:none;border:2px solid var(--line)}
 [hidden]{display:none!important}
+.multi{margin:4px 0 10px}.multi label,#seasons label{display:inline-block;margin:4px 16px 8px 0}.multi input{width:24px!important;min-height:24px;margin:0 6px 0 0!important;vertical-align:middle}
 </style>
 </head>
 <body><main id="lock" hidden><h1>Skapet er låst</h1><div class="row"><input id="code" type="password" inputmode="numeric" placeholder="Kode"><button id="unlock" class="p">Åpne</button></div><div id="wrong"></div></main>
 <main id="app" hidden>
 <header><svg class="henger" viewBox="0 0 64 48" aria-hidden="true" fill="none" stroke="#6d1f3c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M27 10a5 5 0 1 1 5 6v6L5 38q-3 5 3 5h48q6 0 3-5L32 22"/></svg><h1>Garderoben min</h1><svg viewBox="0 0 80 90" aria-label="Skap" role="img" fill="none" stroke="#6d1f3c" stroke-width="3"><rect x="6" y="4" width="68" height="76" rx="5" fill="#fff"/><path d="M40 4v76M6 62h68M34 34v12M46 34v12M34 71h12M14 80v8M66 80v8"/></svg></header>
 <div class="row"><button id="tw" class="p">Skapet</button><button id="to">Antrekk</button><button id="add">+ Legg til</button></div>
+<label id="manyl" class="row">Legg til mange bilder samtidig<input type="file" id="many" accept="image/*" multiple></label><div id="prog" role="status"></div>
 <div class="row" id="filters"></div>
 <button id="new" hidden>+ Lag nytt antrekk</button><div id="chosen"></div><div class="row" id="obar" hidden><input id="oname" placeholder="Navn på antrekk"><button id="osave">Lagre antrekk</button><button id="ocancel">Avbryt</button></div>
 <details class="row"><summary>Innstillinger</summary>
@@ -60,7 +62,7 @@ header h1{font-family:Quicksand,system-ui,sans-serif;font-weight:700;margin-righ
 <button id="paste" type="button">Lim inn kopiert bilde</button><img id="prev" alt="" style="display:block;max-height:220px;max-width:100%;margin:8px auto" hidden><div id="ai" style="color:var(--mut)"></div>
 <input id="name" placeholder="Navn, f.eks. svart blazer">
 <div id="sels"></div><div id="seasons">Sesong:<br></div>
-<input id="mat" list="mats" placeholder="Materiale, f.eks. ull"><datalist id="mats"></datalist>
+<input id="mat" list="mats" placeholder="Materiale, f.eks. ull"><datalist id="mats"></datalist><input id="brand" list="brands" placeholder="Merke, f.eks. Rosemunde"><datalist id="brands"></datalist>
 <input id="link" type="url" placeholder="Lenke til produktet">
 <textarea id="note" rows="3" placeholder="Beskrivelse: kjøpt hvor, pris, notater" style="width:100%;font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px"></textarea>
 <button id="fetch" type="button">Hent bilde fra lenken</button>
@@ -69,18 +71,23 @@ header h1{font-family:Quicksand,system-ui,sans-serif;font-weight:700;margin-righ
 <div id="err"></div>
 </dialog>
 <script>
-const F={cat:["Kategori",["Topper","Gensere","Bukser","Skjørt","Kjoler","Jakker","Sko","Vesker","Smykker","Tilbehør","Annet"]],
+const F={cat:["Kategori",["Topper","Gensere","Bukser","Skjørt","Kjoler","Jakker","Sko","Vesker","Smykker","Tilbehør","Skjerf","Parfyme","Badetøy","Annet"]],
 color:["Farge",["Svart","Hvit","Grå","Beige","Brun","Blå","Grønn","Gul","Oransje","Rød","Rosa","Lilla","Gull","Sølv","Flerfarget"]],
 occ:["Anledning",["Hverdag","Fest","Jobb","Trening","Ferie"]]};
 const $=i=>document.getElementById(i);
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
 const opts=(s,l,first)=>s.replaceChildren(el("option",{value:"",textContent:first}),...l.map(v=>el("option",{textContent:v})));
+const arr=v=>Array.isArray(v)?v:v?[v]:[];
+const ticked=k=>[...$("m_"+k).querySelectorAll("input:checked")].map(b=>b.value);
+function fillMulti(k,sel){const keep=sel||ticked(k);$("m_"+k).replaceChildren(el("div",{textContent:F[k][0]+" (velg gjerne flere)"}),...F[k][1].map(v=>el("label",{},el("input",{type:"checkbox",value:v,checked:keep.includes(v)}),v)))}
 for(const k in F){const f=el("select",{id:"f_"+k,onchange:draw});opts(f,F[k][1],"Alle: "+F[k][0].toLowerCase());$("filters").append(f);
-const s=el("select",{id:"d_"+k});opts(s,F[k][1],"Velg "+F[k][0].toLowerCase());$("sels").append(s)}
+if(k==="color"){const s=el("select",{id:"d_"+k});opts(s,F[k][1],"Velg farge");$("sels").append(s)}else{$("sels").append(el("div",{id:"m_"+k,className:"multi"}));fillMulti(k)}}
+opts($("f_cat"),[...F.cat[1],"Uten kategori"],"Alle: kategori");
 const SEASONS=["Vinter","Vår","Sommer","Høst"];
 const fs=el("select",{id:"f_season",onchange:draw});opts(fs,SEASONS,"Alle: sesong");$("filters").append(fs);
 for(const v of SEASONS)$("seasons").append(el("label",{},el("input",{type:"checkbox",value:v}),v));
 const boxes=()=>[...$("seasons").querySelectorAll("input")];
+const fb=el("select",{id:"f_brand",onchange:draw});opts(fb,[],"Alle: merke");$("filters").append(fb);
 const fm=el("select",{id:"f_mat",onchange:draw});$("filters").append(fm);opts(fm,[],"Alle: materiale");
 let items=[],outfits=[],view="w",picked=new Set,cur=null,blob=null,col,ocol,assets,sample,busy=false;
 
@@ -88,7 +95,7 @@ let custom=[],vcol,pcol,pin="";
 const BASE=Object.fromEntries(Object.keys(F).map(k=>[k,[...F[k][1]]]));
 function options(){
  for(const k in F){F[k][1]=[...new Set([...BASE[k],...custom.filter(c=>c.k===k).map(c=>c.v)])];
-  for(const [p,t] of [["f_","Alle: "],["d_","Velg "]]){const s=$(p+k),v=s.value;opts(s,F[k][1],t+F[k][0].toLowerCase());s.value=v}}
+  for(const [p,t] of [["f_","Alle: "],["d_","Velg "]]){const s=$(p+k);if(!s)continue;const v=s.value;opts(s,p==="f_"&&k==="cat"?[...F[k][1],"Uten kategori"]:F[k][1],t+F[k][0].toLowerCase());s.value=v}if(k!=="color")fillMulti(k)}
  $("mine").replaceChildren(...custom.map(c=>el("button",{textContent:c.v+" ✕",onclick:()=>vcol.doc(c.id).delete().catch(fail)})));
  draw();
 }
@@ -100,10 +107,11 @@ const show=locked=>{$("lock").hidden=!locked;$("app").hidden=locked};
 $("unlock").onclick=async()=>{const ok=await hash($("code").value)===pin;$("code").value="";$("wrong").textContent=ok?"":"Feil kode.";if(ok)show(false)};
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&pin){$("dlg").close();show(true)}});
 let ocur=null;
-const pic=i=>i.img?el("img",{src:i.img,alt:i.name||i.cat}):el("span",{textContent:i.name||i.cat||"Uten bilde"});
+const pic=i=>i.img?el("img",{src:i.img,alt:i.name||arr(i.cat).join(", ")}):el("span",{textContent:i.name||arr(i.cat).join(", ")||"Uten bilde"});
 function draw(){
+ const brands=[...new Set(items.map(i=>i.brand).filter(Boolean))].sort(),bv=fb.value;$("brands").replaceChildren(...brands.map(v=>el("option",{value:v})));opts(fb,brands,"Alle: merke");fb.value=brands.includes(bv)?bv:"";
  const mats=[...new Set([...items.map(i=>i.mat),...custom.filter(c=>c.k==="mat").map(c=>c.v.toLowerCase())].filter(Boolean))].sort(),m=fm.value;$("mats").replaceChildren(...mats.map(v=>el("option",{value:v})));opts(fm,mats,"Alle: materiale");fm.value=mats.includes(m)?m:"";
- const list=items.filter(i=>["cat","color","occ","mat"].every(k=>!$("f_"+k).value||i[k]===$("f_"+k).value)&&(!fs.value||(i.season||[]).includes(fs.value)));
+ const list=items.filter(i=>["cat","color","occ","mat"].every(k=>{const v=$("f_"+k).value;return !v||(v==="Uten kategori"?!arr(i.cat).length:arr(i[k]).includes(v))})&&(!fb.value||i.brand===fb.value)&&(!fs.value||(i.season||[]).includes(fs.value)));
  const o=view==="o",build=o&&!!ocur,overview=o&&!ocur;
  $("tw").className=o?"":"p";$("to").className=o?"p":"";
  $("new").hidden=!overview;$("outfits").hidden=!overview;$("obar").hidden=!build;$("chosen").hidden=!build;$("filters").hidden=overview;$("grid").hidden=overview;
@@ -111,8 +119,8 @@ function draw(){
  const chosen=ids=>ids.map(x=>items.find(i=>i.id===x)).filter(Boolean);
  $("chosen").replaceChildren(...chosen([...picked]).map(pic));
  $("grid").replaceChildren(...list.map(i=>el("button",{className:"c"+(build&&picked.has(i.id)?" s":""),onclick:()=>{if(build){picked.has(i.id)?picked.delete(i.id):picked.add(i.id);draw()}else edit(i)}},
-  i.img?el("img",{src:i.img,alt:i.name,loading:"lazy"}):el("span",{className:"ph",textContent:i.cat||"Uten bilde"}),
-  el("div",{textContent:(build&&picked.has(i.id)?"✓ ":"")+(i.name||i.cat||"Uten navn")}),el("small",{textContent:[i.color,i.mat,i.occ,...(i.season||[])].filter(Boolean).join(" · ")}))));
+  i.img?el("img",{src:i.img,alt:i.name,loading:"lazy"}):el("span",{className:"ph",textContent:arr(i.cat)[0]||"Uten bilde"}),
+  el("div",{textContent:(build&&picked.has(i.id)?"✓ ":"")+(i.name||arr(i.cat).join(", ")||"Uten navn")}),el("small",{textContent:[i.brand,i.color,i.mat,...arr(i.occ),...(i.season||[])].filter(Boolean).join(" · ")}))));
  $("outfits").replaceChildren(...outfits.map(a=>{const d=el("button",{textContent:"Slett",onclick:()=>{if(d.textContent==="Slett")d.textContent="Sikker?";else ocol.doc(a.id).delete().catch(fail)}});
   return el("div",{className:"fit"},el("strong",{textContent:a.name}),el("div",{className:"pics"},...chosen(a.ids).map(pic)),
    el("div",{className:"row"},el("button",{textContent:"Endre",onclick:()=>{ocur=a;picked=new Set(a.ids);$("oname").value=a.name;draw()}}),d))}));
@@ -121,13 +129,13 @@ const fail=e=>{$("msg").textContent=$("err").textContent="Noe gikk galt: "+(e.me
 function edit(i){
  cur=i;blob=null;$("file").value="";$("ai").textContent=$("err").textContent="";
  $("name").value=i?.name||"";$("note").value=i?.note||"";preview(i?.img);boxes().forEach(b=>b.checked=!!i?.season?.includes(b.value));$("mat").value=i?.mat||"";$("link").value=i?.link||"";
- for(const k in F)$("d_"+k).value=i?.[k]||"";
+ $("d_color").value=i?.color||"";fillMulti("cat",arr(i?.cat));fillMulti("occ",arr(i?.occ));$("brand").value=i?.brand||"";
  $("del").hidden=!i;$("del").textContent="Slett";$("open").hidden=!/^https:\/\//.test(i?.link||"");if(!$("open").hidden)$("open").href=i.link;
  $("dlg").showModal();
 }
 const preview=src=>{$("prev").hidden=!src;$("prev").src=src||""};
-async function photo(f){
- $("save").disabled=true;$("err").textContent="Fjerner bakgrunnen … første gang kan det ta et par minutter.";let note="";
+async function clean(f){
+ let note="",out;
  try{const m=await import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm");f=await m.removeBackground(f,{model:"isnet_quint8"})}catch(e){console.error(e);note="Klarte ikke å fjerne bakgrunnen, så bildet er beholdt som det var. ("+(e.message||e)+")"}
  try{const bm=await createImageBitmap(f),s=Math.min(1,1400/Math.max(bm.width,bm.height));
   const c=el("canvas",{width:Math.round(bm.width*s),height:Math.round(bm.height*s)}),x=c.getContext("2d");x.drawImage(bm,0,0,c.width,c.height);
@@ -139,15 +147,27 @@ async function photo(f){
    if(R<L){L=T=0;R=W-1;B=H-1}}
   const w=R-L+1,h=B-T+1,o=el("canvas",{width:750,height:1000}),y=o.getContext("2d"),k=Math.min(690/w,940/h);
   y.fillStyle="#fff";y.fillRect(0,0,750,1000);y.drawImage(c,L,T,w,h,(750-w*k)/2,(1000-h*k)/2,w*k,h*k);
-  blob=await new Promise(r=>o.toBlob(r,"image/jpeg",.85));preview(o.toDataURL("image/jpeg",.6));$("err").textContent=note}catch(e){fail(e)}
+  out=await new Promise(r=>o.toBlob(r,"image/jpeg",.85))}catch(e){fail(e)}
+ return {out,note};
+}
+async function photo(f){
+ $("save").disabled=true;$("err").textContent="Fjerner bakgrunnen … første gang kan det ta et par minutter.";
+ const {out,note}=await clean(f);if(out){blob=out;preview(URL.createObjectURL(out));$("err").textContent=note}
  $("save").disabled=false;
 }
+$("many").onchange=async()=>{
+ const files=[...$("many").files];if(!files.length||!col)return;$("many").disabled=true;let ok=0,raw=0;
+ for(const [n,f] of files.entries()){$("prog").textContent="Legger inn bilde "+(n+1)+" av "+files.length+" … ikke lukk appen.";
+  try{const {out,note}=await clean(f);if(!out)continue;const img=(await assets.upload(out)).id;await col.doc().set({name:"",img,cat:[],occ:[],season:[],color:"",mat:"",brand:"",link:"",note:""});ok++;if(note)raw++}catch(e){console.error(e)}}
+ $("prog").textContent=ok+" av "+files.length+" bilder lagt inn."+(raw?" "+raw+" beholdt bakgrunnen.":"")+" Velg «Uten kategori» for å redigere dem.";
+ $("many").value="";$("many").disabled=false;
+};
 $("file").onchange=()=>{const f=$("file").files[0];if(f)photo(f)};
 $("paste").onclick=async()=>{try{for(const it of await navigator.clipboard.read()){const t=it.types.find(t=>t.startsWith("image/"));if(t)return photo(await it.getType(t))}$("err").textContent="Fant ikke noe kopiert bilde."}catch(e){$("err").textContent="Fikk ikke limt inn. Velg bildet fra Bilder i stedet."}};
 $("save").onclick=async()=>{
  if(!col){$("err").textContent="Lagring er ikke klar.";return}if(busy)return;busy=true;$("err").textContent="Lagrer …";
  try{const d={name:$("name").value.trim(),mat:$("mat").value.trim().toLowerCase(),link:$("link").value.trim(),img:cur?.img||"",note:$("note").value.trim(),season:boxes().filter(b=>b.checked).map(b=>b.value)};
-  for(const k in F)d[k]=$("d_"+k).value;
+  d.color=$("d_color").value;d.cat=ticked("cat");d.occ=ticked("occ");d.brand=$("brand").value.trim();
   if(blob){if(!assets)throw Error("Bildeopplasting er ikke tilgjengelig her");d.img=(await assets.upload(blob)).id}
   await (cur?col.doc(cur.id):col.doc()).set(d);
   if(blob&&cur?.img)assets.delete(cur.img).catch(()=>{});
