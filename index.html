@@ -40,11 +40,12 @@ dialog input,dialog select{width:100%;margin-bottom:8px}
 </main>
 <dialog id="dlg">
 <label>Bilde (foto eller skjermbilde)<input type="file" id="file" accept="image/*"></label>
-<div id="ai" style="color:var(--mut)"></div>
+<button id="paste" type="button">Lim inn kopiert bilde</button><img id="prev" alt="" style="display:block;max-height:220px;max-width:100%;margin:8px auto" hidden><div id="ai" style="color:var(--mut)"></div>
 <input id="name" placeholder="Navn, f.eks. svart blazer">
 <div id="sels"></div>
 <input id="mat" list="mats" placeholder="Materiale, f.eks. ull"><datalist id="mats"></datalist>
 <input id="link" type="url" placeholder="Lenke til produktet">
+<textarea id="note" rows="3" placeholder="Beskrivelse: kjøpt hvor, pris, notater" style="width:100%;font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px"></textarea>
 <a id="open" target="_blank" rel="noopener">Åpne lenken</a>
 <div class="row"><button id="save" class="p">Lagre</button><button id="close">Lukk</button><button id="del">Slett</button></div>
 <div id="err"></div>
@@ -80,7 +81,7 @@ function draw(){
  const mats=[...new Set([...items.map(i=>i.mat),...custom.filter(c=>c.k==="mat").map(c=>c.v.toLowerCase())].filter(Boolean))].sort(),m=fm.value;$("mats").replaceChildren(...mats.map(v=>el("option",{value:v})));opts(fm,mats,"Alle: materiale");fm.value=mats.includes(m)?m:"";
  const list=items.filter(i=>["cat","color","occ","mat"].every(k=>!$("f_"+k).value||i[k]===$("f_"+k).value));
  const o=view==="o";$("obar").hidden=!o;$("tw").className=o?"":"p";$("to").className=o?"p":"";
- $("msg").textContent=!items.length?"Skapet er tomt. Trykk «+ Legg til».":o?"Trykk på plaggene som hører sammen, gi antrekket et navn og lagre.":list.length+" ting";
+ $("msg").textContent=!items.length?"Skapet er tomt. Trykk «+ Legg til».":o?"Trykk på plaggene som hører sammen, gi antrekket et navn og lagre.":list.length+" ting. Trykk på et bilde for å se og redigere.";
  $("grid").replaceChildren(...list.map(i=>el("button",{className:"c"+(o&&picked.has(i.id)?" s":""),onclick:()=>{if(o){picked.has(i.id)?picked.delete(i.id):picked.add(i.id);draw()}else edit(i)}},
   i.img?el("img",{src:i.img,alt:i.name,loading:"lazy"}):el("span",{className:"ph",textContent:i.cat||"Uten bilde"}),
   el("div",{textContent:i.name||i.cat||"Uten navn"}),el("small",{textContent:[i.color,i.mat,i.occ].filter(Boolean).join(" · ")}))));
@@ -90,26 +91,30 @@ function draw(){
 const fail=e=>{$("msg").textContent=$("err").textContent="Noe gikk galt: "+(e.message||e.code)};
 function edit(i){
  cur=i;blob=null;$("file").value="";$("ai").textContent=$("err").textContent="";
- $("name").value=i?.name||"";$("mat").value=i?.mat||"";$("link").value=i?.link||"";
+ $("name").value=i?.name||"";$("note").value=i?.note||"";preview(i?.img);$("mat").value=i?.mat||"";$("link").value=i?.link||"";
  for(const k in F)$("d_"+k).value=i?.[k]||"";
  $("del").hidden=!i;$("del").textContent="Slett";$("open").hidden=!/^https:\/\//.test(i?.link||"");if(!$("open").hidden)$("open").href=i.link;
  $("dlg").showModal();
 }
-$("file").onchange=async()=>{
- const f=$("file").files[0];if(!f)return;
- try{const b=await createImageBitmap(f),s=Math.min(1,900/Math.max(b.width,b.height)),c=el("canvas",{width:b.width*s,height:b.height*s});
-  c.getContext("2d").drawImage(b,0,0,c.width,c.height);blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.82))}catch(e){return fail(e)}
- if(!sample)return;const mine=blob;$("ai").textContent="Gjenkjenner …";
- try{const r=await sample.json("Se på tingen i bildet. Svar kun med JSON: {\"name\":kort norsk navn,\"cat\":en av "+F.cat[1]+",\"color\":en av "+F.color[1]+",\"occ\":en av "+F.occ[1]+",\"mat\":sannsynlig materiale på norsk eller tom}",{images:[mine]});
-  if(mine!==blob)return;
-  for(const k of ["name","mat"])if(!$(k).value&&typeof r[k]==="string")$(k).value=r[k];
-  for(const k in F)if(!$("d_"+k).value&&F[k][1].includes(r[k]))$("d_"+k).value=r[k];
-  $("ai").textContent="Forslag fylt inn. Sjekk gjerne."}
- catch(e){$("ai").textContent="Fikk ikke gjenkjent bildet. Velg selv."}
-};
+const preview=src=>{$("prev").hidden=!src;$("prev").src=src||""};
+async function photo(f){
+ try{const bm=await createImageBitmap(f),s=Math.min(1,1400/Math.max(bm.width,bm.height));
+  const c=el("canvas",{width:Math.round(bm.width*s),height:Math.round(bm.height*s)}),x=c.getContext("2d");x.drawImage(bm,0,0,c.width,c.height);
+  const W=c.width,H=c.height,p=x.getImageData(0,0,W,H).data;
+  const empty=(i,j)=>{const n=(j*W+i)*4;return p[n+3]<20||(p[n]>242&&p[n+1]>242&&p[n+2]>242)};
+  let L=0,T=0,R=W-1,B=H-1;
+  if(empty(0,0)&&empty(W-1,0)&&empty(0,H-1)&&empty(W-1,H-1)){L=W;T=H;R=B=0;
+   for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(!empty(i,j)){L=Math.min(L,i);R=Math.max(R,i);T=Math.min(T,j);B=Math.max(B,j)}
+   if(R<L){L=T=0;R=W-1;B=H-1}}
+  const w=R-L+1,h=B-T+1,o=el("canvas",{width:750,height:1000}),y=o.getContext("2d"),k=Math.min(690/w,940/h);
+  y.fillStyle="#fff";y.fillRect(0,0,750,1000);y.drawImage(c,L,T,w,h,(750-w*k)/2,(1000-h*k)/2,w*k,h*k);
+  blob=await new Promise(r=>o.toBlob(r,"image/jpeg",.85));preview(o.toDataURL("image/jpeg",.6));$("err").textContent=""}catch(e){fail(e)}
+}
+$("file").onchange=()=>{const f=$("file").files[0];if(f)photo(f)};
+$("paste").onclick=async()=>{try{for(const it of await navigator.clipboard.read()){const t=it.types.find(t=>t.startsWith("image/"));if(t)return photo(await it.getType(t))}$("err").textContent="Fant ikke noe kopiert bilde."}catch(e){$("err").textContent="Fikk ikke limt inn. Velg bildet fra Bilder i stedet."}};
 $("save").onclick=async()=>{
  if(!col){$("err").textContent="Lagring er ikke klar.";return}if(busy)return;busy=true;$("err").textContent="Lagrer …";
- try{const d={name:$("name").value.trim(),mat:$("mat").value.trim().toLowerCase(),link:$("link").value.trim(),img:cur?.img||""};
+ try{const d={name:$("name").value.trim(),mat:$("mat").value.trim().toLowerCase(),link:$("link").value.trim(),img:cur?.img||"",note:$("note").value.trim()};
   for(const k in F)d[k]=$("d_"+k).value;
   if(blob){if(!assets)throw Error("Bildeopplasting er ikke tilgjengelig her");d.img=(await assets.upload(blob)).id}
   await (cur?col.doc(cur.id):col.doc()).set(d);
