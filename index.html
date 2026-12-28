@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Garderoben min</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<style>
+:root{color-scheme:light;--bg:#faf7f4;--card:#fff;--tx:#2b2326;--mut:#7d7074;--line:#e8e0dc;--ac:#8e3b56;--on:#fff;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#191517;--card:#242022;--tx:#f1eaec;--mut:#ab9da1;--line:#3a3336;--ac:#e08aa6;--on:#22131a}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#191517;--card:#242022;--tx:#f1eaec;--mut:#ab9da1;--line:#3a3336;--ac:#e08aa6;--on:#22131a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:16px}h1{font:600 28px Georgia,serif;margin:4px 0 12px}
+button,input,select{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;max-width:100%}
+button.p{background:var(--ac);color:var(--on);border-color:var(--ac)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.row>select{flex:1 1 130px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.c{background:var(--card);border:2px solid var(--line);border-radius:14px;overflow:hidden;padding:0;text-align:left}
+.c.s{border-color:var(--ac)}.c img,.ph{width:100%;aspect-ratio:3/4;object-fit:cover;display:grid;place-items:center;color:var(--mut)}
+.c div,.c small{padding:4px 8px;display:block}.c small{color:var(--mut)}
+dialog{background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:16px;width:min(440px,94vw)}
+dialog input,dialog select{width:100%;margin-bottom:8px}
+#msg{color:var(--mut);margin:8px 0}a{color:var(--ac)}
+</style>
+</head>
+<body><main id="lock" hidden><h1>Skapet er låst</h1><div class="row"><input id="code" type="password" inputmode="numeric" placeholder="Kode"><button id="unlock" class="p">Åpne</button></div><div id="wrong"></div></main>
+<main id="app" hidden>
+<h1>Garderoben min</h1>
+<div class="row"><button id="tw" class="p">Skapet</button><button id="to">Antrekk</button><button id="add">+ Legg til</button></div>
+<div class="row" id="filters"></div>
+<div class="row" id="obar" hidden><input id="oname" placeholder="Navn på antrekk"><button id="osave" class="p">Lagre valgte</button></div>
+<details class="row"><summary>Innstillinger</summary>
+<div class="row"><button id="exp">Lagre sikkerhetskopi</button><label>Hent sikkerhetskopi <input type="file" id="imp" accept=".json,application/json"></label></div><p>Nytt valg</p><div class="row"><select id="nk"><option value="cat">Kategori</option><option value="color">Farge</option><option value="occ">Anledning</option><option value="mat">Materiale</option></select><input id="nv" placeholder="F.eks. Badetøy"><button id="nadd">Legg til</button></div>
+<div class="row" id="mine"></div>
+<p>Kode (minst 4 tegn, tomt felt fjerner den)</p><div class="row"><input id="np" type="password" inputmode="numeric"><button id="pset">Lagre kode</button></div></details>
+<div id="msg">Laster …</div>
+<div id="outfits"></div>
+<div class="grid" id="grid"></div>
+</main>
+<dialog id="dlg">
+<label>Bilde (foto eller skjermbilde)<input type="file" id="file" accept="image/*"></label>
+<div id="ai" style="color:var(--mut)"></div>
+<input id="name" placeholder="Navn, f.eks. svart blazer">
+<div id="sels"></div>
+<input id="mat" list="mats" placeholder="Materiale, f.eks. ull"><datalist id="mats"></datalist>
+<input id="link" type="url" placeholder="Lenke til produktet">
+<a id="open" target="_blank" rel="noopener">Åpne lenken</a>
+<div class="row"><button id="save" class="p">Lagre</button><button id="close">Lukk</button><button id="del">Slett</button></div>
+<div id="err"></div>
+</dialog>
+<script>
+const F={cat:["Kategori",["Topper","Gensere","Bukser","Skjørt","Kjoler","Jakker","Sko","Vesker","Smykker","Tilbehør","Annet"]],
+color:["Farge",["Svart","Hvit","Grå","Beige","Brun","Blå","Grønn","Gul","Oransje","Rød","Rosa","Lilla","Gull","Sølv","Flerfarget"]],
+occ:["Anledning",["Hverdag","Fest","Jobb","Trening","Ferie"]]};
+const $=i=>document.getElementById(i);
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const opts=(s,l,first)=>s.replaceChildren(el("option",{value:"",textContent:first}),...l.map(v=>el("option",{textContent:v})));
+for(const k in F){const f=el("select",{id:"f_"+k,onchange:draw});opts(f,F[k][1],"Alle: "+F[k][0].toLowerCase());$("filters").append(f);
+const s=el("select",{id:"d_"+k});opts(s,F[k][1],"Velg "+F[k][0].toLowerCase());$("sels").append(s)}
+const fm=el("select",{id:"f_mat",onchange:draw});$("filters").append(fm);opts(fm,[],"Alle: materiale");
+let items=[],outfits=[],view="w",picked=new Set,cur=null,blob=null,col,ocol,assets,sample,busy=false;
+
+let custom=[],vcol,pcol,pin="";
+const BASE=Object.fromEntries(Object.keys(F).map(k=>[k,[...F[k][1]]]));
+function options(){
+ for(const k in F){F[k][1]=[...new Set([...BASE[k],...custom.filter(c=>c.k===k).map(c=>c.v)])];
+  for(const [p,t] of [["f_","Alle: "],["d_","Velg "]]){const s=$(p+k),v=s.value;opts(s,F[k][1],t+F[k][0].toLowerCase());s.value=v}}
+ $("mine").replaceChildren(...custom.map(c=>el("button",{textContent:c.v+" ✕",onclick:()=>vcol.doc(c.id).delete().catch(fail)})));
+ draw();
+}
+$("nadd").onclick=async()=>{const v=$("nv").value.trim();if(!v||!vcol)return;try{await vcol.doc().set({k:$("nk").value,v});$("nv").value=""}catch(e){fail(e)}};
+const hash=async t=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)))].join(".");
+$("pset").onclick=async()=>{const v=$("np").value;if(!pcol)return;if(v&&v.length<4){$("msg").textContent="Koden må ha minst 4 tegn.";return}
+ try{const h=v?await hash(v):"";await pcol.doc("pin").set({h});pin=h;$("np").value="";$("msg").textContent=v?"Koden er lagret.":"Koden er fjernet."}catch(e){fail(e)}};
+const show=locked=>{$("lock").hidden=!locked;$("app").hidden=locked};
+$("unlock").onclick=async()=>{const ok=await hash($("code").value)===pin;$("code").value="";$("wrong").textContent=ok?"":"Feil kode.";if(ok)show(false)};
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&pin){$("dlg").close();show(true)}});
+function draw(){
+ const mats=[...new Set([...items.map(i=>i.mat),...custom.filter(c=>c.k==="mat").map(c=>c.v.toLowerCase())].filter(Boolean))].sort(),m=fm.value;$("mats").replaceChildren(...mats.map(v=>el("option",{value:v})));opts(fm,mats,"Alle: materiale");fm.value=mats.includes(m)?m:"";
+ const list=items.filter(i=>["cat","color","occ","mat"].every(k=>!$("f_"+k).value||i[k]===$("f_"+k).value));
+ const o=view==="o";$("obar").hidden=!o;$("tw").className=o?"":"p";$("to").className=o?"p":"";
+ $("msg").textContent=!items.length?"Skapet er tomt. Trykk «+ Legg til».":o?"Trykk på plaggene som hører sammen, gi antrekket et navn og lagre.":list.length+" ting";
+ $("grid").replaceChildren(...list.map(i=>el("button",{className:"c"+(o&&picked.has(i.id)?" s":""),onclick:()=>{if(o){picked.has(i.id)?picked.delete(i.id):picked.add(i.id);draw()}else edit(i)}},
+  i.img?el("img",{src:i.img,alt:i.name,loading:"lazy"}):el("span",{className:"ph",textContent:i.cat||"Uten bilde"}),
+  el("div",{textContent:i.name||i.cat||"Uten navn"}),el("small",{textContent:[i.color,i.mat,i.occ].filter(Boolean).join(" · ")}))));
+ $("outfits").replaceChildren(...(o?outfits:[]).map(a=>{const d=el("button",{textContent:"Fjern",onclick:()=>{if(d.textContent==="Fjern")d.textContent="Sikker?";else ocol.doc(a.id).delete().catch(fail)}});
+  return el("div",{className:"row"},el("button",{textContent:a.name+": "+a.ids.map(x=>items.find(i=>i.id===x)?.name).filter(Boolean).join(", "),onclick:()=>{picked=new Set(a.ids);$("oname").value=a.name;draw()}}),d)}));
+}
+const fail=e=>{$("msg").textContent=$("err").textContent="Noe gikk galt: "+(e.message||e.code)};
+function edit(i){
+ cur=i;blob=null;$("file").value="";$("ai").textContent=$("err").textContent="";
+ $("name").value=i?.name||"";$("mat").value=i?.mat||"";$("link").value=i?.link||"";
+ for(const k in F)$("d_"+k).value=i?.[k]||"";
+ $("del").hidden=!i;$("del").textContent="Slett";$("open").hidden=!/^https:\/\//.test(i?.link||"");if(!$("open").hidden)$("open").href=i.link;
+ $("dlg").showModal();
+}
+$("file").onchange=async()=>{
+ const f=$("file").files[0];if(!f)return;
+ try{const b=await createImageBitmap(f),s=Math.min(1,900/Math.max(b.width,b.height)),c=el("canvas",{width:b.width*s,height:b.height*s});
+  c.getContext("2d").drawImage(b,0,0,c.width,c.height);blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.82))}catch(e){return fail(e)}
+ if(!sample)return;const mine=blob;$("ai").textContent="Gjenkjenner …";
+ try{const r=await sample.json("Se på tingen i bildet. Svar kun med JSON: {\"name\":kort norsk navn,\"cat\":en av "+F.cat[1]+",\"color\":en av "+F.color[1]+",\"occ\":en av "+F.occ[1]+",\"mat\":sannsynlig materiale på norsk eller tom}",{images:[mine]});
+  if(mine!==blob)return;
+  for(const k of ["name","mat"])if(!$(k).value&&typeof r[k]==="string")$(k).value=r[k];
+  for(const k in F)if(!$("d_"+k).value&&F[k][1].includes(r[k]))$("d_"+k).value=r[k];
+  $("ai").textContent="Forslag fylt inn. Sjekk gjerne."}
+ catch(e){$("ai").textContent="Fikk ikke gjenkjent bildet. Velg selv."}
+};
+$("save").onclick=async()=>{
+ if(!col){$("err").textContent="Lagring er ikke klar.";return}if(busy)return;busy=true;$("err").textContent="Lagrer …";
+ try{const d={name:$("name").value.trim(),mat:$("mat").value.trim().toLowerCase(),link:$("link").value.trim(),img:cur?.img||""};
+  for(const k in F)d[k]=$("d_"+k).value;
+  if(blob){if(!assets)throw Error("Bildeopplasting er ikke tilgjengelig her");d.img=(await assets.upload(blob)).id}
+  await (cur?col.doc(cur.id):col.doc()).set(d);
+  if(blob&&cur?.img)assets.delete(cur.img).catch(()=>{});
+  $("dlg").close()}catch(e){fail(e)}busy=false;
+};
+$("del").onclick=async()=>{if($("del").textContent==="Slett"){$("del").textContent="Sikker?";return}
+ try{await col.doc(cur.id).delete();if(cur.img&&assets)await assets.delete(cur.img);$("dlg").close()}catch(e){fail(e)}};
+$("add").onclick=()=>edit(null);$("close").onclick=()=>$("dlg").close();
+$("tw").onclick=()=>{view="w";draw()};$("to").onclick=()=>{view="o";draw()};
+$("osave").onclick=async()=>{const n=$("oname").value.trim();if(!ocol||!n||!picked.size){$("msg").textContent="Velg plagg og skriv et navn først.";return}
+ try{await ocol.doc().set({name:n,ids:[...picked]});picked.clear();$("oname").value="";draw()}catch(e){fail(e)}};
+const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+let db; const subs={};
+const tx=m=>db.transaction("t",m).objectStore("t");
+const all=async()=>await req(tx("readonly").getAll());
+const put=r=>req(tx("readwrite").put(r));
+async function refresh(box){if(!subs[box])return;const rows=(await all()).filter(r=>r.box===box);subs[box]({docs:rows.map(r=>({id:r.id,data:()=>r.data}))})}
+const box=name=>({onSnapshot:(f,err)=>{subs[name]=f;refresh(name).catch(err)},
+ doc:(id=Date.now().toString(36)+Math.random().toString(36).slice(2))=>({
+  set:async d=>{await put({k:name+"/"+id,box:name,id,data:d});await refresh(name)},
+  delete:async()=>{await req(tx("readwrite").delete(name+"/"+id));await refresh(name)},
+  get:async()=>{const r=await req(tx("readonly").get(name+"/"+id));return {data:()=>r?.data}}})});
+assets={upload:blob=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok({id:f.result});f.onerror=()=>no(f.error);f.readAsDataURL(blob)}),delete:async()=>{}};
+$("exp").onclick=async()=>{const a=el("a",{href:URL.createObjectURL(new Blob([JSON.stringify(await all())],{type:"application/json"})),download:"garderobe-kopi.json"});a.click()};
+$("imp").onchange=async()=>{try{for(const r of JSON.parse(await $("imp").files[0].text())){if(r.box!=="laas")await put(r)}for(const n in subs)await refresh(n);$("msg").textContent="Sikkerhetskopien er hentet inn."}catch(e){fail(e)}};
+(async()=>{
+ try{const o=indexedDB.open("garderobe",1);o.onupgradeneeded=()=>o.result.createObjectStore("t",{keyPath:"k"});db=await req(o);
+  navigator.storage?.persist?.();
+  col=box("ting");ocol=box("antrekk");vcol=box("valg");pcol=box("laas");
+  pin=(await pcol.doc("pin").get()).data()?.h||"";show(!!pin);
+  const map=s=>s.docs.map(d=>({...d.data(),id:d.id}));
+  col.onSnapshot(s=>{items=map(s);draw()},fail);ocol.onSnapshot(s=>{outfits=map(s);draw()},fail);vcol.onSnapshot(s=>{custom=map(s);options()},fail);
+ }catch(e){$("app").hidden=false;fail(e)}
+})();
+</script>
+</body>
+</html>
